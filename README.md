@@ -1,5 +1,7 @@
 # 日本株ランキング
 
+[English](#english)
+
 気になる日本の会社を登録しておくと、毎日の値動きをランキングにして、いつもとちがう動きをした会社を知らせるプログラムです。
 
 プログラムを書けない53歳が、AI（Claude）に「こうしてほしい」と言葉で頼んで作りました。**動きますが、直したほうがいいところがまだあるはずです。直してくれる人を探しています。**
@@ -79,6 +81,32 @@ powershell -ExecutionPolicy Bypass -File make-ranking.ps1 -Demo
 | `about.txt` | 会社の説明（手書き分） |
 | `about-wiki.txt` | 会社の説明（Wikipediaから） |
 | `sample` | 見本モード用の、架空のデータ |
+
+## English
+
+A small Windows tool that ranks the Japanese stocks you follow by daily price change and flags unusual moves (sharp rises or falls, volume spikes). The screen and documents are in Japanese.
+
+I'm 53 and can't write code. I built this by telling an AI (Claude) what I wanted, so there is surely room for improvement. **Bug reports, suggestions and pull requests are welcome, in English or Japanese.**
+
+**Try the demo** (Windows PowerShell 5.1; no account needed, all companies and prices are fictional):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File make-ranking.ps1 -Demo
+```
+
+Then open `sample\ランキング.html` in your browser.
+
+**Help wanted**
+
+- Support for data sources other than TradingView
+- macOS / Linux support (untested)
+- Better rules for detecting unusual moves
+- About 870 companies still have no description
+
+**Please note**
+
+- Real data needs Claude Code and a paid TradingView plan (official MCP server, personal non-commercial use only). Never post real prices or screenshots containing them.
+- This is not investment advice. The project is not affiliated with TradingView, JPX or Wikipedia.
 
 ## ライセンス
 
