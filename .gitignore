@@ -1,0 +1,12 @@
+# 自分の登録会社(持っている株が分かる)
+/companies.csv
+/reasons.csv
+
+# 株価の入ったもの、一時的なもの
+ランキング.html
+raw*.jsonl
+last-mark.txt
+
+# JPX のファイルと、そこから作った一覧(各自で作る)
+data_j*.xls*
+/東証上場会社一覧.csv
