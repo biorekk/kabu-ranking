@@ -209,11 +209,11 @@ function Read-Stream($lines, $tool, $calls) {
 
 # Claude を1回だけ動かす。株価はファイルに書かず、メモリの中だけで受け取る。
 #   --no-session-persistence : Claude Code の会話の記録に残さない
-#   --tools "" と --allowedTools : 使えるのは、読み取り専用の1機能だけ
+#   --tools ToolSearch と --allowedTools : 使えるのは、読み取り専用の1機能と、それを読み込む ToolSearch だけ
 function Invoke-Claude($prompt, $tool) {
     $cmd = Get-Command claude -CommandType Application -ErrorAction SilentlyContinue | Where-Object { $_.Source -match '\.(exe|cmd)$' } | Select-Object -First 1
     if (-not $cmd) { throw 'Claude Code(claude)が見つかりません。' }
-    $opt = "-p --model haiku --output-format stream-json --verbose --no-session-persistence --tools `"`" --allowedTools $tool"
+    $opt = "-p --model haiku --output-format stream-json --verbose --no-session-persistence --tools ToolSearch --allowedTools $tool"
     $si = New-Object Diagnostics.ProcessStartInfo
     if ($cmd.Source -match '\.exe$') { $si.FileName = $cmd.Source; $si.Arguments = $opt } else { $si.FileName = $env:ComSpec; $si.Arguments = "/d /s /c `"`"$($cmd.Source)`" $opt`"" }
     $si.UseShellExecute = $false; $si.CreateNoWindow = $true
@@ -234,6 +234,7 @@ function Invoke-TradingView($tool, $calls) {
     $calls = @($calls); $n = 0
     $body = $calls | ForEach-Object { $n++; "Call ${n}: " + (ConvertTo-Json -InputObject $_ -Compress -Depth 5) }
     $prompt = "Call the tool $tool exactly $($calls.Count) time(s) with exactly these arguments, then reply only: done`n" +
+        "If the tool is not loaded yet, first load it with ToolSearch (query: select:$tool).`n" +
         "Do not retry a failed call. Do not call anything else. Never change the arguments.`n" + ($body -join "`n")
     Read-Stream (Invoke-Claude $prompt $tool) $tool $calls
 }
