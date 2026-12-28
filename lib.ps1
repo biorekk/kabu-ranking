@@ -169,7 +169,7 @@ function Read-Stream($lines, $tool, $calls) {
     $calls = @($calls); $want = @{}
     $out = @(foreach ($c in $calls) { [pscustomobject]@{ Input = $c; Data = $null; Error = '呼び出されませんでした' } })
     for ($i = 0; $i -lt $calls.Count; $i++) { $want[(Get-Canon $calls[$i])] = $i }
-    $ids = @{}; $used = @{}; $end = $null
+    $ids = @{}; $used = @{}; $skip = @{}; $end = $null
     foreach ($line in $lines) {
         if (-not ([string]$line).Trim()) { continue }
         try { $o = $line | ConvertFrom-Json } catch { throw 'Claude の返事を読み取れませんでした(JSONの形がこわれています)。' }
@@ -177,6 +177,7 @@ function Read-Stream($lines, $tool, $calls) {
         if ($o.type -notin 'assistant', 'user') { continue }
         foreach ($c in @($o.message.content)) {
             if ($c.type -eq 'tool_use') {
+                if ($c.name -ceq 'ToolSearch') { $skip[[string]$c.id] = $true; continue }   # 道具の一覧を探すだけ。株価は取らない
                 if ($c.name -cne $tool) { throw "予定していない機能が使われました: $($c.name)" }
                 # 数や一覧が文字として渡されることがあるので、元の形に戻してから比べる
                 $in = @{}
@@ -190,6 +191,7 @@ function Read-Stream($lines, $tool, $calls) {
                 if ($used[$key]) { throw '同じ呼び出しが2回以上ありました。' }
                 $used[$key] = $true; $ids[[string]$c.id] = $want[$key]
             } elseif ($c.type -eq 'tool_result') {
+                if ($skip.ContainsKey([string]$c.tool_use_id)) { continue }
                 if (-not $ids.ContainsKey([string]$c.tool_use_id)) { throw '頼んでいない結果が届きました。' }
                 $t = $out[$ids[[string]$c.tool_use_id]]
                 $text = if ($c.content -is [string]) { $c.content } else { (@($c.content) | Where-Object { $_.type -eq 'text' } | ForEach-Object { $_.text }) -join '' }

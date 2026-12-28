@@ -125,6 +125,7 @@ $saved = $true
 # ---- 要約(株価は -Detail を付けたときだけ) ----
 "作成: $now$(if (-not $Demo) { " / 取引日の目安: $day(推定)" }) / 取得: $($companies.Count) 社のうち $($rows.Count) 社"
 if ($session.Open -and -not $Demo) { '取引時間中の途中の値です。' }
+if (-not $session.TodayIsTradingDay -and -not $Demo) { "HOLIDAY: 今日は市場が休みのはずです(カレンダーからの推定)。$day の値だと思われます。" }
 $missing | ForEach-Object { "データなし: $($_.Code) $($_.Name)($($_.Why))" }
 $warn | ForEach-Object { "注意: $_" }
 $x.Log
@@ -132,10 +133,16 @@ $x.Log
 if ($mkErrors.Count) { "MARKET-ERROR: $($mkErrors -join ' / ')" }
 "画面: $page"
 if ($Detail) {
-    $odd | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close) [$($_.Flags -join '・')]" }
+    "上昇 $(@($traded | Where-Object { $_.Change -gt 0 }).Count) 社 / 下落 $(@($traded | Where-Object { $_.Change -lt 0 }).Count) 社"
+    '登録した会社の異常な動き:'; $odd | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close) [$($_.Flags -join '・')]" }
+    '全社の異常な動き 大きい順に10社:'; $mkOdd | Select-Object -First 10 | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close) [$($_.Flags -join '・')]" }
     $target = @(@($odd) + @($mkOdd | Select-Object -First 20) | Sort-Object Code -Unique | Sort-Object { [math]::Abs($_.Change) } -Descending)
     "理由を調べる会社($($target.Count)社): " + (($target | ForEach-Object { "$($_.Code) $($_.Name) $(Format-Pct $_.Change)" }) -join ' / ')
-    '前日比 上位5:'; $traded | Select-Object -First 5 | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close)" }
+    $aboutFile = Join-Path $data 'about.txt'; $known = @(if (Test-Path -LiteralPath $aboutFile) { [IO.File]::ReadAllLines($aboutFile, $utf8) | Where-Object { $_ -match '^[0-9A-Z]{4}\|' } | ForEach-Object { $_.Substring(0, 4) } })
+    $noAbout = @(@($target) + @($rows) | Where-Object { $_.Code -notin $known } | Sort-Object Code -Unique)
+    "説明を書く会社($($noAbout.Count)社): " + (($noAbout | ForEach-Object { "$($_.Code) $($_.Name)" }) -join ' / ')
+    '年初来 上位5:'; $rows | Where-Object { $null -ne $_.Ytd } | Sort-Object Ytd -Descending | Select-Object -First 5 | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Ytd) $(Format-Yen $_.Close)" }
+    '前日比 上位5:';$traded | Select-Object -First 5 | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close)" }
     '前日比 下位5:'; $traded | Select-Object -Last 5 | Sort-Object Change | ForEach-Object { "  $($_.Name)($($_.Code)) $(Format-Pct $_.Change) $(Format-Yen $_.Close)" }
 }
 exit 0

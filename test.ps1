@@ -108,6 +108,7 @@ Assert-Stop '文字で渡って中身がちがう' { Read-Stream @((New-Use 'a' 
 Assert-Same '呼び出しなし'(Read-Stream @($end) $tool $calls)[0].Error '呼び出されませんでした'
 Assert-Same 'エラーの返事' (Read-Stream @((New-Use 'a' $calls[0]), (New-Answer 'a' 'rate limit' $true), $end) $tool $calls)[0].Error 'TradingView からエラーが返りました'
 Assert-Same 'JSONでない返事' (Read-Stream @((New-Use 'a' $calls[0]), (New-Answer 'a' 'こわれた{'), $end) $tool $calls)[0].Error 'TradingView の返事が予定の形ではありません'
+Assert-Same '道具を探すだけなら止めない' (Read-Stream @((New-Use 's' @{ query = 'x' } 'ToolSearch'), (New-Answer 's' ''), (New-Use 'a' $calls[0]), (New-Answer 'a' $data), $end) $tool $calls)[0].Data.'TSE:A001'.close 100
 Assert-Stop '予定外の機能' { Read-Stream @((New-Use 'a' @{} 'mcp__tradingview__other'), $end) $tool $calls } '予定していない機能'
 Assert-Stop '頼んだ会社とちがう' { Read-Stream @((New-Use 'a' @(Get-QuoteCalls @('A009'))[0]), $end) $tool $calls } '頼んだ内容とちがう'
 Assert-Stop '2回呼んだ' { Read-Stream @((New-Use 'a' $calls[0]), (New-Use 'b' $calls[0]), $end) $tool $calls } '2回以上'
