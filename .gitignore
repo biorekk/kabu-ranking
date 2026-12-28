@@ -4,6 +4,7 @@
 
 # 株価の入ったもの、一時的なもの
 ランキング.html
+ランキング*.html*
 raw*.jsonl
 last-mark.txt
 
