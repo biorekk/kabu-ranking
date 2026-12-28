@@ -1,5 +1,5 @@
 ﻿# JPX 公式の「東証上場銘柄一覧」(data_j.xlsx)から、東証上場会社一覧.csv を作る。Excel は使わない。
-#   使い方: powershell -ExecutionPolicy Bypass -File make-list.ps1 -Xlsx data_j.xlsx のある場所
+#   使い方: powershell -ExecutionPolicy RemoteSigned -File make-list.ps1 -Xlsx data_j.xlsx のある場所
 param([Parameter(Mandatory)][string]$Xlsx)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -28,5 +28,6 @@ foreach ($row in $sheet.worksheet.sheetData.row) {
     if ($market -match 'ETF|REIT|出資証券' -or $code -notmatch '^[0-9A-Z]{4}$') { continue }   # 5けたは優先株など
     $list += [pscustomobject]@{ '証券コード' = $code; '会社名' = $v[$head['銘柄名']].Normalize('FormKC'); '市場' = ($market -replace '（.*', ''); '東証の業種' = $v[$head['33業種区分']] }
 }
+if ($list.Count -eq 0) { throw '会社が1社も読めませんでした。前の一覧はそのままです。' }
 $list | Export-Csv -LiteralPath (Join-Path $PSScriptRoot '東証上場会社一覧.csv') -NoTypeInformation -Encoding UTF8
 "$($list.Count) 社の一覧を作りました。"
